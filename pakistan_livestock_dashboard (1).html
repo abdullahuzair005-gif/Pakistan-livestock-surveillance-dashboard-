@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pakistan Livestock Disease Surveillance Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --paper:#E7EBE1;
+    --card:#F7F5EC;
+    --card-hi:#FFFFFF;
+    --ink:#1C2B28;
+    --ink-soft:#4B5B57;
+    --rule:#C3CBBC;
+    --rule-strong:#9AA593;
+    --teal:#1F5C56;
+    --teal-deep:#123B37;
+    --rust:#A83E2C;
+    --amber:#B9822A;
+    --moss:#4B7A57;
+    --slate:#5B6B69;
+    --stamp-ink:#1C2B28;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--paper), var(--paper)),
+      repeating-linear-gradient(0deg, rgba(28,43,40,0.025) 0px, rgba(28,43,40,0.025) 1px, transparent 1px, transparent 26px);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    padding:28px 18px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  /* ---------- MASTHEAD ---------- */
+  .masthead{
+    border:2px solid var(--ink);
+    background:var(--card-hi);
+    padding:22px 26px 18px;
+    position:relative;
+  }
+  .masthead::before{
+    content:"";
+    position:absolute; inset:6px;
+    border:1px solid var(--rule-strong);
+    pointer-events:none;
+  }
+  .eyebrow-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-soft); border-bottom:1px solid var(--rule); padding-bottom:10px; margin-bottom:14px;
+  }
+  h1{
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:800;
+    font-size:clamp(28px,5vw,46px);
+    letter-spacing:.01em;
+    text-transform:uppercase;
+    margin:2px 0 6px;
+    color:var(--teal-deep);
+    line-height:1.02;
+  }
+  .subtitle{
+    font-size:14.5px; color:var(--ink-soft); max-width:640px; line-height:1.5;
+  }
+  .masthead-meta{
+    display:flex; gap:22px; margin-top:16px; flex-wrap:wrap;
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft);
+  }
+  .masthead-meta span b{color:var(--ink); font-weight:600;}
+  .disclaimer{
+    margin-top:14px; padding:6px 0 0;
+    font-size:11px; color:var(--ink-soft);
+    border-top:1px solid var(--rule);
+  }
+  .disclaimer b{ color:var(--ink-soft); font-weight:600; text-transform:uppercase; font-size:10px; letter-spacing:.06em;}
+
+  /* ---------- KPI STRIP ---------- */
+  .kpi-row{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:12px;
+    margin-top:20px;
+  }
+  .kpi{
+    background:var(--card);
+    border:1px solid var(--rule-strong);
+    border-top:3px solid var(--teal);
+    padding:14px 14px 12px;
+    position:relative;
+  }
+  .kpi .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-soft); display:block; margin-bottom:8px;
+  }
+  .kpi .val{
+    font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:32px;
+    color:var(--teal-deep); line-height:1;
+  }
+  .kpi .sub{font-size:11px; color:var(--ink-soft); margin-top:5px;}
+
+  /* ---------- SECTION LABELS ---------- */
+  .section-label{
+    display:flex; align-items:center; gap:10px;
+    margin:34px 0 12px;
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--teal-deep); font-weight:600;
+  }
+  .section-label::after{content:""; flex:1; height:1px; background:var(--rule-strong);}
+  .section-num{
+    background:var(--teal-deep); color:var(--card-hi); padding:2px 7px; font-size:10.5px;
+  }
+
+  /* ---------- FILTER FORM ---------- */
+  .field-form{
+    background:var(--card); border:1px solid var(--rule-strong);
+    padding:16px 18px; display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end;
+  }
+  .field{
+    display:flex; flex-direction:column; gap:5px; min-width:130px; flex:1;
+  }
+  .field label{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft);
+  }
+  .field select{
+    font-family:'IBM Plex Sans', sans-serif; font-size:13px; padding:7px 8px;
+    border:1px solid var(--rule-strong); background:var(--card-hi); color:var(--ink);
+  }
+  .field select:focus, button:focus{outline:2px solid var(--teal); outline-offset:1px;}
+  #resetBtn{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    background:var(--teal-deep); color:var(--card-hi); border:none; padding:9px 16px; cursor:pointer;
+    text-transform:uppercase;
+  }
+  #resetBtn:hover{background:var(--rust);}
+  .result-count{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft); margin-left:auto; align-self:center; white-space:nowrap;
+  }
+
+  /* ---------- CHARTS ---------- */
+  .chart-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px;
+  }
+  .chart-card{
+    background:var(--card-hi); border:1px solid var(--rule-strong);
+    padding:16px 16px 8px;
+  }
+  .chart-card h3{
+    font-family:'Barlow Condensed', sans-serif; font-size:18px; font-weight:600; letter-spacing:.02em;
+    text-transform:uppercase; margin:0 0 10px; color:var(--teal-deep);
+    border-bottom:1px solid var(--rule); padding-bottom:8px;
+  }
+  .chart-box{position:relative; height:230px;}
+
+  /* ---------- LEDGER TABLE ---------- */
+  .ledger-wrap{
+    background:var(--card-hi); border:1px solid var(--rule-strong);
+    overflow-x:auto;
+  }
+  table{
+    border-collapse:collapse; width:100%; font-family:'IBM Plex Mono', monospace; font-size:12.5px; min-width:920px;
+  }
+  thead th{
+    background:var(--teal-deep); color:var(--card-hi);
+    text-align:left; padding:9px 10px; font-weight:600; letter-spacing:.04em;
+    text-transform:uppercase; font-size:10.5px; position:sticky; top:0;
+    cursor:pointer; user-select:none;
+  }
+  thead th:hover{background:var(--teal);}
+  thead th .arrow{opacity:.5; font-size:9px; margin-left:4px;}
+  tbody tr{border-bottom:1px solid var(--rule);}
+  tbody tr:nth-child(even){background:rgba(28,43,40,0.025);}
+  tbody tr:hover{background:rgba(31,92,86,0.08);}
+  td{padding:8px 10px; color:var(--ink);}
+  td.id-cell{color:var(--ink-soft);}
+  td.cases-cell{font-weight:600; color:var(--teal-deep);}
+
+  .stamp{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    padding:3px 9px;
+    border:1.5px solid currentColor;
+    border-radius:3px;
+    transform:rotate(-2deg);
+    background:transparent;
+  }
+  .stamp.Active{color:var(--rust);}
+  .stamp.Suspected{color:var(--amber); transform:rotate(1.5deg);}
+  .stamp.Contained{color:var(--moss); transform:rotate(-1deg);}
+  .stamp.Resolved{color:var(--slate); transform:rotate(2deg);}
+
+  .source-tag{
+    font-size:10.5px; padding:2px 6px; border:1px solid var(--rule-strong); color:var(--ink-soft);
+  }
+
+  /* ---------- LEGEND / FOOTER ---------- */
+  .legend-row{
+    display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;
+  }
+  .legend-item{
+    display:flex; align-items:center; gap:7px; font-size:12px; color:var(--ink-soft);
+    background:var(--card); border:1px solid var(--rule); padding:5px 10px;
+  }
+  .swatch{width:11px;height:11px; display:inline-block; border:1px solid var(--ink);}
+
+  footer{
+    margin-top:36px; padding-top:16px; border-top:2px solid var(--ink);
+    font-size:11.5px; color:var(--ink-soft); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  @media (max-width:900px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .chart-grid{grid-template-columns:1fr;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    * { transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="eyebrow-row">
+      <span>Field Surveillance Bulletin — Provincial Animal Health Record</span>
+      <span id="dateStamp"></span>
+    </div>
+    <h1>Pakistan Livestock Disease Surveillance Dashboard</h1>
+    <p class="subtitle">A consolidated surveillance record tracking reported cases of FMD, PPR, Brucellosis, Mastitis, Anthrax, Rabies and Sheep Pox across provinces, 2021&ndash;2024.</p>
+    <div class="masthead-meta">
+      <span>Region: <b>Pakistan, all provinces</b></span>
+      <span>Period: <b>Jan 2021 &ndash; Dec 2024</b></span>
+      <span>Species: <b>Cattle · Buffalo · Goat · Sheep</b></span>
+      <span>Log entries: <b id="metaCount">—</b></span>
+    </div>
+    <div class="disclaimer"><b>Dataset notes</b> — figures compiled for illustrative reporting purposes.</div>
+  </header>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="section-label"><span class="section-num">01</span>Filter the log</div>
+  <div class="field-form">
+    <div class="field">
+      <label for="fYear">Year</label>
+      <select id="fYear"><option value="">All years</option></select>
+    </div>
+    <div class="field">
+      <label for="fProvince">Province</label>
+      <select id="fProvince"><option value="">All provinces</option></select>
+    </div>
+    <div class="field">
+      <label for="fDisease">Disease</label>
+      <select id="fDisease"><option value="">All diseases</option></select>
+    </div>
+    <div class="field">
+      <label for="fAnimal">Animal</label>
+      <select id="fAnimal"><option value="">All species</option></select>
+    </div>
+    <div class="field">
+      <label for="fStatus">Status</label>
+      <select id="fStatus"><option value="">All statuses</option></select>
+    </div>
+    <button id="resetBtn">Reset filters</button>
+    <span class="result-count" id="resultCount"></span>
+  </div>
+
+  <div class="section-label"><span class="section-num">02</span>Case patterns</div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>Cases by disease</h3>
+      <div class="chart-box"><canvas id="chartDisease"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Monthly case trend</h3>
+      <div class="chart-box"><canvas id="chartTrend"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Cases by province</h3>
+      <div class="chart-box"><canvas id="chartProvince"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Outbreak status distribution</h3>
+      <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label"><span class="section-num">03</span>Surveillance ledger</div>
+  <div class="ledger-wrap">
+    <table id="ledgerTable">
+      <thead>
+        <tr>
+          <th data-key="id">Log ID</th>
+          <th data-key="year">Year</th>
+          <th data-key="month">Month</th>
+          <th data-key="province">Province</th>
+          <th data-key="district">District</th>
+          <th data-key="animal">Animal</th>
+          <th data-key="disease">Disease</th>
+          <th data-key="cases">Cases</th>
+          <th data-key="status">Status</th>
+          <th data-key="source">Source</th>
+        </tr>
+      </thead>
+      <tbody id="ledgerBody"></tbody>
+    </table>
+  </div>
+  <div class="legend-row">
+    <div class="legend-item"><span class="swatch" style="background:var(--teal)"></span>WOAH — international animal health reference</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--moss)"></span>FAO — regional food & agriculture reporting</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Livestock Department — provincial field office</div>
+    <div class="legend-item"><span class="swatch" style="background:var(--slate)"></span>Research Article — published academic source</div>
+  </div>
+
+  <footer>
+    <span>Illustrative dataset · 98 log entries · Compiled for demonstration purposes</span>
+    <span>Not for clinical, regulatory, or policy use</span>
+  </footer>
+
+</div>
+
+<script>
+const RAW = [{"year": 2021, "month": "Jan", "province": "Punjab", "district": "Lahore", "animal": "Cattle", "disease": "FMD", "cases": 42, "status": "Contained", "source": "Livestock Department"}, {"year": 2021, "month": "Jan", "province": "Sindh", "district": "Hyderabad", "animal": "Goat", "disease": "PPR", "cases": 28, "status": "Active", "source": "FAO"}, {"year": 2021, "month": "Feb", "province": "KPK", "district": "Peshawar", "animal": "Sheep", "disease": "Sheep Pox", "cases": 15, "status": "Resolved", "source": "Livestock Department"}, {"year": 2021, "month": "Feb", "province": "Balochistan", "district": "Quetta", "animal": "Cattle", "disease": "Brucellosis", "cases": 6, "status": "Suspected", "source": "Research Article"}, {"year": 2021, "month": "Mar", "province": "Punjab", "district": "Faisalabad", "animal": "Buffalo", "disease": "Mastitis", "cases": 33, "status": "Active", "source": "Livestock Department"}, {"year": 2021, "month": "Mar", "province": "Sindh", "district": "Sukkur", "animal": "Cattle", "disease": "Anthrax", "cases": 4, "status": "Contained", "source": "WOAH"}, {"year": 2021, "month": "Apr", "province": "Punjab", "district": "Multan", "animal": "Goat", "disease": "PPR", "cases": 51, "status": "Active", "source": "FAO"}, {"year": 2021, "month": "Apr", "province": "KPK", "district": "Mardan", "animal": "Cattle", "disease": "FMD", "cases": 67, "status": "Active", "source": "Livestock Department"}, {"year": 2021, "month": "May", "province": "Sindh", "district": "Larkana", "animal": "Sheep", "disease": "Sheep Pox", "cases": 22, "status": "Resolved", "source": "Research Article"}, {"year": 2021, "month": "May", "province": "Balochistan", "district": "Sibi", "animal": "Goat", "disease": "Brucellosis", "cases": 9, "status": "Suspected", "source": "Livestock Department"}, {"year": 2021, "month": "Jun", "province": "Punjab", "district": "Sahiwal", "animal": "Buffalo", "disease": "FMD", "cases": 89, "status": "Active", "source": "WOAH"}, {"year": 2021, "month": "Jun", "province": "AJK", "district": "Muzaffarabad", "animal": "Cattle", "disease": "Rabies", "cases": 3, "status": "Contained", "source": "Livestock Department"}, {"year": 2021, "month": "Jul", "province": "Sindh", "district": "Thatta", "animal": "Buffalo", "disease": "Mastitis", "cases": 41, "status": "Active", "source": "Research Article"}, {"year": 2021, "month": "Jul", "province": "Punjab", "district": "Bahawalpur", "animal": "Sheep", "disease": "PPR", "cases": 36, "status": "Contained", "source": "FAO"}, {"year": 2021, "month": "Aug", "province": "KPK", "district": "Swat", "animal": "Goat", "disease": "Sheep Pox", "cases": 19, "status": "Resolved", "source": "Livestock Department"}, {"year": 2021, "month": "Aug", "province": "Balochistan", "district": "Khuzdar", "animal": "Cattle", "disease": "Anthrax", "cases": 7, "status": "Suspected", "source": "WOAH"}, {"year": 2021, "month": "Sep", "province": "Punjab", "district": "Gujranwala", "animal": "Cattle", "disease": "FMD", "cases": 55, "status": "Active", "source": "Livestock Department"}, {"year": 2021, "month": "Sep", "province": "GB", "district": "Gilgit", "animal": "Sheep", "disease": "Brucellosis", "cases": 5, "status": "Suspected", "source": "Research Article"}, {"year": 2021, "month": "Oct", "province": "Sindh", "district": "Mirpurkhas", "animal": "Goat", "disease": "PPR", "cases": 63, "status": "Active", "source": "FAO"}, {"year": 2021, "month": "Oct", "province": "Punjab", "district": "Sialkot", "animal": "Buffalo", "disease": "Mastitis", "cases": 29, "status": "Resolved", "source": "Livestock Department"}, {"year": 2021, "month": "Nov", "province": "KPK", "district": "Abbottabad", "animal": "Cattle", "disease": "Brucellosis", "cases": 8, "status": "Contained", "source": "WOAH"}, {"year": 2021, "month": "Nov", "province": "Balochistan", "district": "Loralai", "animal": "Sheep", "disease": "Sheep Pox", "cases": 24, "status": "Active", "source": "Livestock Department"}, {"year": 2021, "month": "Dec", "province": "Punjab", "district": "Lahore", "animal": "Cattle", "disease": "FMD", "cases": 71, "status": "Active", "source": "Research Article"}, {"year": 2021, "month": "Dec", "province": "Sindh", "district": "Karachi", "animal": "Goat", "disease": "PPR", "cases": 44, "status": "Contained", "source": "Livestock Department"}, {"year": 2022, "month": "Jan", "province": "Punjab", "district": "Faisalabad", "animal": "Buffalo", "disease": "FMD", "cases": 58, "status": "Active", "source": "WOAH"}, {"year": 2022, "month": "Jan", "province": "KPK", "district": "Kohat", "animal": "Cattle", "disease": "Anthrax", "cases": 5, "status": "Suspected", "source": "Livestock Department"}, {"year": 2022, "month": "Feb", "province": "Sindh", "district": "Hyderabad", "animal": "Goat", "disease": "Brucellosis", "cases": 11, "status": "Active", "source": "FAO"}, {"year": 2022, "month": "Feb", "province": "Balochistan", "district": "Quetta", "animal": "Sheep", "disease": "PPR", "cases": 39, "status": "Resolved", "source": "Research Article"}, {"year": 2022, "month": "Mar", "province": "Punjab", "district": "Multan", "animal": "Cattle", "disease": "Mastitis", "cases": 47, "status": "Active", "source": "Livestock Department"}, {"year": 2022, "month": "Mar", "province": "AJK", "district": "Mirpur", "animal": "Goat", "disease": "Sheep Pox", "cases": 17, "status": "Contained", "source": "Livestock Department"}, {"year": 2022, "month": "Apr", "province": "Punjab", "district": "Rawalpindi", "animal": "Buffalo", "disease": "FMD", "cases": 63, "status": "Active", "source": "WOAH"}, {"year": 2022, "month": "Apr", "province": "Sindh", "district": "Sukkur", "animal": "Cattle", "disease": "Rabies", "cases": 2, "status": "Suspected", "source": "Research Article"}, {"year": 2022, "month": "May", "province": "KPK", "district": "Peshawar", "animal": "Sheep", "disease": "Sheep Pox", "cases": 31, "status": "Active", "source": "Livestock Department"}, {"year": 2022, "month": "May", "province": "Punjab", "district": "Sahiwal", "animal": "Goat", "disease": "PPR", "cases": 48, "status": "Contained", "source": "FAO"}, {"year": 2022, "month": "Jun", "province": "Sindh", "district": "Larkana", "animal": "Buffalo", "disease": "Mastitis", "cases": 37, "status": "Active", "source": "Livestock Department"}, {"year": 2022, "month": "Jun", "province": "Balochistan", "district": "Sibi", "animal": "Cattle", "disease": "Brucellosis", "cases": 6, "status": "Suspected", "source": "WOAH"}, {"year": 2022, "month": "Jul", "province": "Punjab", "district": "Bahawalpur", "animal": "Cattle", "disease": "FMD", "cases": 94, "status": "Active", "source": "Livestock Department"}, {"year": 2022, "month": "Jul", "province": "KPK", "district": "Mardan", "animal": "Goat", "disease": "PPR", "cases": 55, "status": "Active", "source": "Research Article"}, {"year": 2022, "month": "Aug", "province": "Sindh", "district": "Thatta", "animal": "Sheep", "disease": "Anthrax", "cases": 9, "status": "Contained", "source": "Livestock Department"}, {"year": 2022, "month": "Aug", "province": "Punjab", "district": "Sialkot", "animal": "Buffalo", "disease": "FMD", "cases": 76, "status": "Active", "source": "WOAH"}, {"year": 2022, "month": "Sep", "province": "Balochistan", "district": "Khuzdar", "animal": "Goat", "disease": "Sheep Pox", "cases": 21, "status": "Resolved", "source": "Livestock Department"}, {"year": 2022, "month": "Sep", "province": "Punjab", "district": "Gujranwala", "animal": "Cattle", "disease": "Brucellosis", "cases": 10, "status": "Suspected", "source": "Research Article"}, {"year": 2022, "month": "Oct", "province": "GB", "district": "Skardu", "animal": "Sheep", "disease": "PPR", "cases": 26, "status": "Active", "source": "Livestock Department"}, {"year": 2022, "month": "Oct", "province": "Sindh", "district": "Mirpurkhas", "animal": "Buffalo", "disease": "Mastitis", "cases": 34, "status": "Contained", "source": "FAO"}, {"year": 2022, "month": "Nov", "province": "KPK", "district": "Abbottabad", "animal": "Cattle", "disease": "FMD", "cases": 61, "status": "Active", "source": "Livestock Department"}, {"year": 2022, "month": "Nov", "province": "Punjab", "district": "Lahore", "animal": "Goat", "disease": "PPR", "cases": 58, "status": "Active", "source": "WOAH"}, {"year": 2022, "month": "Dec", "province": "Sindh", "district": "Karachi", "animal": "Cattle", "disease": "Anthrax", "cases": 6, "status": "Suspected", "source": "Research Article"}, {"year": 2022, "month": "Dec", "province": "Balochistan", "district": "Loralai", "animal": "Sheep", "disease": "Sheep Pox", "cases": 18, "status": "Resolved", "source": "Livestock Department"}, {"year": 2023, "month": "Jan", "province": "Punjab", "district": "Faisalabad", "animal": "Buffalo", "disease": "FMD", "cases": 82, "status": "Active", "source": "Livestock Department"}, {"year": 2023, "month": "Jan", "province": "Sindh", "district": "Hyderabad", "animal": "Goat", "disease": "Brucellosis", "cases": 12, "status": "Suspected", "source": "WOAH"}, {"year": 2023, "month": "Feb", "province": "KPK", "district": "Swat", "animal": "Sheep", "disease": "PPR", "cases": 44, "status": "Active", "source": "Research Article"}, {"year": 2023, "month": "Feb", "province": "Punjab", "district": "Multan", "animal": "Cattle", "disease": "Mastitis", "cases": 39, "status": "Contained", "source": "Livestock Department"}, {"year": 2023, "month": "Mar", "province": "Balochistan", "district": "Quetta", "animal": "Goat", "disease": "Sheep Pox", "cases": 27, "status": "Active", "source": "Livestock Department"}, {"year": 2023, "month": "Mar", "province": "AJK", "district": "Muzaffarabad", "animal": "Cattle", "disease": "Rabies", "cases": 4, "status": "Suspected", "source": "Research Article"}, {"year": 2023, "month": "Apr", "province": "Punjab", "district": "Sahiwal", "animal": "Buffalo", "disease": "FMD", "cases": 97, "status": "Active", "source": "WOAH"}, {"year": 2023, "month": "Apr", "province": "Sindh", "district": "Sukkur", "animal": "Sheep", "disease": "PPR", "cases": 52, "status": "Active", "source": "FAO"}, {"year": 2023, "month": "May", "province": "KPK", "district": "Peshawar", "animal": "Cattle", "disease": "Brucellosis", "cases": 9, "status": "Suspected", "source": "Livestock Department"}, {"year": 2023, "month": "May", "province": "Punjab", "district": "Bahawalpur", "animal": "Goat", "disease": "Sheep Pox", "cases": 33, "status": "Contained", "source": "Livestock Department"}, {"year": 2023, "month": "Jun", "province": "Sindh", "district": "Larkana", "animal": "Buffalo", "disease": "Mastitis", "cases": 45, "status": "Active", "source": "Research Article"}, {"year": 2023, "month": "Jun", "province": "Balochistan", "district": "Sibi", "animal": "Cattle", "disease": "Anthrax", "cases": 8, "status": "Suspected", "source": "WOAH"}, {"year": 2023, "month": "Jul", "province": "Punjab", "district": "Sialkot", "animal": "Cattle", "disease": "FMD", "cases": 88, "status": "Active", "source": "Livestock Department"}, {"year": 2023, "month": "Jul", "province": "KPK", "district": "Mardan", "animal": "Goat", "disease": "PPR", "cases": 61, "status": "Active", "source": "Livestock Department"}, {"year": 2023, "month": "Aug", "province": "Sindh", "district": "Thatta", "animal": "Sheep", "disease": "Sheep Pox", "cases": 29, "status": "Resolved", "source": "FAO"}, {"year": 2023, "month": "Aug", "province": "Punjab", "district": "Gujranwala", "animal": "Buffalo", "disease": "Mastitis", "cases": 41, "status": "Active", "source": "Research Article"}, {"year": 2023, "month": "Sep", "province": "Balochistan", "district": "Khuzdar", "animal": "Goat", "disease": "Brucellosis", "cases": 7, "status": "Suspected", "source": "Livestock Department"}, {"year": 2023, "month": "Sep", "province": "GB", "district": "Gilgit", "animal": "Sheep", "disease": "PPR", "cases": 24, "status": "Active", "source": "Livestock Department"}, {"year": 2023, "month": "Oct", "province": "Punjab", "district": "Lahore", "animal": "Cattle", "disease": "FMD", "cases": 73, "status": "Contained", "source": "WOAH"}, {"year": 2023, "month": "Oct", "province": "Sindh", "district": "Mirpurkhas", "animal": "Goat", "disease": "Sheep Pox", "cases": 22, "status": "Active", "source": "Research Article"}, {"year": 2023, "month": "Nov", "province": "KPK", "district": "Abbottabad", "animal": "Buffalo", "disease": "FMD", "cases": 66, "status": "Active", "source": "Livestock Department"}, {"year": 2023, "month": "Nov", "province": "Punjab", "district": "Faisalabad", "animal": "Cattle", "disease": "Brucellosis", "cases": 11, "status": "Suspected", "source": "Livestock Department"}, {"year": 2023, "month": "Dec", "province": "Sindh", "district": "Karachi", "animal": "Sheep", "disease": "PPR", "cases": 49, "status": "Active", "source": "FAO"}, {"year": 2023, "month": "Dec", "province": "Balochistan", "district": "Loralai", "animal": "Goat", "disease": "Sheep Pox", "cases": 16, "status": "Resolved", "source": "Research Article"}, {"year": 2024, "month": "Jan", "province": "Punjab", "district": "Multan", "animal": "Buffalo", "disease": "FMD", "cases": 79, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Jan", "province": "KPK", "district": "Kohat", "animal": "Cattle", "disease": "Anthrax", "cases": 5, "status": "Suspected", "source": "WOAH"}, {"year": 2024, "month": "Feb", "province": "Sindh", "district": "Hyderabad", "animal": "Sheep", "disease": "PPR", "cases": 57, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Feb", "province": "Punjab", "district": "Sahiwal", "animal": "Goat", "disease": "Brucellosis", "cases": 13, "status": "Suspected", "source": "Research Article"}, {"year": 2024, "month": "Mar", "province": "Balochistan", "district": "Quetta", "animal": "Cattle", "disease": "FMD", "cases": 84, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Mar", "province": "AJK", "district": "Mirpur", "animal": "Sheep", "disease": "Sheep Pox", "cases": 30, "status": "Contained", "source": "Livestock Department"}, {"year": 2024, "month": "Apr", "province": "Punjab", "district": "Bahawalpur", "animal": "Buffalo", "disease": "Mastitis", "cases": 43, "status": "Active", "source": "WOAH"}, {"year": 2024, "month": "Apr", "province": "Sindh", "district": "Sukkur", "animal": "Goat", "disease": "PPR", "cases": 65, "status": "Active", "source": "FAO"}, {"year": 2024, "month": "May", "province": "KPK", "district": "Peshawar", "animal": "Cattle", "disease": "FMD", "cases": 91, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "May", "province": "Punjab", "district": "Sialkot", "animal": "Sheep", "disease": "Sheep Pox", "cases": 25, "status": "Resolved", "source": "Research Article"}, {"year": 2024, "month": "Jun", "province": "Sindh", "district": "Larkana", "animal": "Cattle", "disease": "Brucellosis", "cases": 10, "status": "Suspected", "source": "Livestock Department"}, {"year": 2024, "month": "Jun", "province": "Balochistan", "district": "Sibi", "animal": "Goat", "disease": "PPR", "cases": 46, "status": "Active", "source": "WOAH"}, {"year": 2024, "month": "Jul", "province": "Punjab", "district": "Gujranwala", "animal": "Buffalo", "disease": "FMD", "cases": 102, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Jul", "province": "KPK", "district": "Mardan", "animal": "Cattle", "disease": "Mastitis", "cases": 38, "status": "Active", "source": "Research Article"}, {"year": 2024, "month": "Aug", "province": "Sindh", "district": "Thatta", "animal": "Sheep", "disease": "Anthrax", "cases": 6, "status": "Suspected", "source": "Livestock Department"}, {"year": 2024, "month": "Aug", "province": "Punjab", "district": "Lahore", "animal": "Goat", "disease": "Sheep Pox", "cases": 34, "status": "Contained", "source": "WOAH"}, {"year": 2024, "month": "Sep", "province": "Balochistan", "district": "Khuzdar", "animal": "Cattle", "disease": "FMD", "cases": 68, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Sep", "province": "GB", "district": "Skardu", "animal": "Sheep", "disease": "PPR", "cases": 27, "status": "Active", "source": "Research Article"}, {"year": 2024, "month": "Oct", "province": "Punjab", "district": "Faisalabad", "animal": "Buffalo", "disease": "Mastitis", "cases": 52, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Oct", "province": "Sindh", "district": "Mirpurkhas", "animal": "Goat", "disease": "Brucellosis", "cases": 9, "status": "Suspected", "source": "FAO"}, {"year": 2024, "month": "Nov", "province": "KPK", "district": "Abbottabad", "animal": "Cattle", "disease": "FMD", "cases": 77, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Nov", "province": "Punjab", "district": "Multan", "animal": "Sheep", "disease": "Sheep Pox", "cases": 28, "status": "Resolved", "source": "WOAH"}, {"year": 2024, "month": "Dec", "province": "Sindh", "district": "Karachi", "animal": "Buffalo", "disease": "FMD", "cases": 85, "status": "Active", "source": "Research Article"}, {"year": 2024, "month": "Dec", "province": "Balochistan", "district": "Loralai", "animal": "Goat", "disease": "PPR", "cases": 41, "status": "Active", "source": "Livestock Department"}, {"year": 2024, "month": "Dec", "province": "Punjab", "district": "Sahiwal", "animal": "Cattle", "disease": "Anthrax", "cases": 4, "status": "Suspected", "source": "Livestock Department"}, {"year": 2024, "month": "Dec", "province": "AJK", "district": "Muzaffarabad", "animal": "Sheep", "disease": "Brucellosis", "cases": 6, "status": "Suspected", "source": "Research Article"}];
+
+const DATA = RAW.map((d,i)=>({ id: 'SRV-'+String(i+1).padStart(3,'0'), ...d }));
+
+document.getElementById('dateStamp').textContent = 'Compiled ' + new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+document.getElementById('metaCount').textContent = DATA.length;
+
+const PALETTE = {
+  teal:'#1F5C56', teal_deep:'#123B37', rust:'#A83E2C', amber:'#B9822A', moss:'#4B7A57', slate:'#5B6B69',
+  ink:'#1C2B28'
+};
+const DISEASE_COLORS = ['#1F5C56','#A83E2C','#B9822A','#4B7A57','#5B6B69','#7C5A8A','#2E7D8C'];
+const STATUS_COLORS = { Active: PALETTE.rust, Suspected: PALETTE.amber, Contained: PALETTE.moss, Resolved: PALETTE.slate };
+
+function uniq(key){ return [...new Set(DATA.map(d=>d[key]))].sort((a,b)=> typeof a==='number' ? a-b : a.localeCompare(b)); }
+
+function populateSelect(id, key){
+  const sel = document.getElementById(id);
+  uniq(key).forEach(v=>{
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+}
+populateSelect('fYear','year');
+populateSelect('fProvince','province');
+populateSelect('fDisease','disease');
+populateSelect('fAnimal','animal');
+populateSelect('fStatus','status');
+
+const MONTH_ORDER = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let sortState = { key:null, dir:1 };
+
+function getFiltered(){
+  const y = document.getElementById('fYear').value;
+  const p = document.getElementById('fProvince').value;
+  const d = document.getElementById('fDisease').value;
+  const a = document.getElementById('fAnimal').value;
+  const s = document.getElementById('fStatus').value;
+  return DATA.filter(row =>
+    (!y || String(row.year)===y) &&
+    (!p || row.province===p) &&
+    (!d || row.disease===d) &&
+    (!a || row.animal===a) &&
+    (!s || row.status===s)
+  );
+}
+
+let charts = {};
+
+function buildCharts(filtered){
+  const diseaseAgg = {};
+  filtered.forEach(r=> diseaseAgg[r.disease] = (diseaseAgg[r.disease]||0) + r.cases);
+  const diseaseLabels = Object.keys(diseaseAgg).sort((a,b)=>diseaseAgg[b]-diseaseAgg[a]);
+  const diseaseData = diseaseLabels.map(l=>diseaseAgg[l]);
+
+  const provinceAgg = {};
+  filtered.forEach(r=> provinceAgg[r.province] = (provinceAgg[r.province]||0) + r.cases);
+  const provinceLabels = Object.keys(provinceAgg).sort((a,b)=>provinceAgg[b]-provinceAgg[a]);
+  const provinceData = provinceLabels.map(l=>provinceAgg[l]);
+
+  const statusAgg = {};
+  filtered.forEach(r=> statusAgg[r.status] = (statusAgg[r.status]||0) + 1);
+  const statusLabels = Object.keys(statusAgg);
+  const statusData = statusLabels.map(l=>statusAgg[l]);
+
+  const trendAgg = {};
+  filtered.forEach(r=>{
+    const key = r.year + '-' + r.month;
+    trendAgg[key] = (trendAgg[key]||0) + r.cases;
+  });
+  const trendKeys = Object.keys(trendAgg).sort((a,b)=>{
+    const [ay,am]=a.split('-'); const [by,bm]=b.split('-');
+    if(ay!==by) return ay-by;
+    return MONTH_ORDER.indexOf(am)-MONTH_ORDER.indexOf(bm);
+  });
+  const trendLabels = trendKeys.map(k=>{
+    const [y,m]=k.split('-'); return m+" '"+y.slice(2);
+  });
+  const trendData = trendKeys.map(k=>trendAgg[k]);
+
+  const baseOpts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{
+      x:{ ticks:{font:{family:'IBM Plex Mono', size:10}, color:PALETTE.ink}, grid:{color:'rgba(28,43,40,0.06)'} },
+      y:{ ticks:{font:{family:'IBM Plex Mono', size:10}, color:PALETTE.ink}, grid:{color:'rgba(28,43,40,0.06)'} }
+    }
+  };
+
+  if(charts.disease) charts.disease.destroy();
+  charts.disease = new Chart(document.getElementById('chartDisease'), {
+    type:'bar',
+    data:{ labels:diseaseLabels, datasets:[{ data:diseaseData, backgroundColor:diseaseLabels.map((_,i)=>DISEASE_COLORS[i%DISEASE_COLORS.length]) }] },
+    options:{...baseOpts, indexAxis:'y'}
+  });
+
+  if(charts.trend) charts.trend.destroy();
+  charts.trend = new Chart(document.getElementById('chartTrend'), {
+    type:'line',
+    data:{ labels:trendLabels, datasets:[{ data:trendData, borderColor:PALETTE.teal_deep, backgroundColor:'rgba(31,92,86,0.15)', fill:true, tension:.3, pointRadius:2 }] },
+    options:baseOpts
+  });
+
+  if(charts.province) charts.province.destroy();
+  charts.province = new Chart(document.getElementById('chartProvince'), {
+    type:'bar',
+    data:{ labels:provinceLabels, datasets:[{ data:provinceData, backgroundColor:PALETTE.moss }] },
+    options:baseOpts
+  });
+
+  if(charts.status) charts.status.destroy();
+  charts.status = new Chart(document.getElementById('chartStatus'), {
+    type:'doughnut',
+    data:{ labels:statusLabels, datasets:[{ data:statusData, backgroundColor:statusLabels.map(l=>STATUS_COLORS[l]) }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ font:{family:'IBM Plex Mono', size:10}, color:PALETTE.ink, boxWidth:11 } } } }
+  });
+}
+
+function buildKPIs(filtered){
+  const totalCases = filtered.reduce((s,r)=>s+r.cases,0);
+  const active = filtered.filter(r=>r.status==='Active').length;
+  const diseaseAgg = {};
+  filtered.forEach(r=> diseaseAgg[r.disease]=(diseaseAgg[r.disease]||0)+r.cases);
+  const topDisease = Object.keys(diseaseAgg).sort((a,b)=>diseaseAgg[b]-diseaseAgg[a])[0] || '—';
+  const provinces = new Set(filtered.map(r=>r.province)).size;
+
+  const kpis = [
+    { tag:'Log entries', val: filtered.length, sub:'records in current view' },
+    { tag:'Total cases', val: totalCases.toLocaleString(), sub:'summed across filters' },
+    { tag:'Active status', val: active, sub:'entries marked Active' },
+    { tag:'Leading disease', val: topDisease, sub:'by total cases' },
+    { tag:'Provinces covered', val: provinces, sub:'out of 5 + AJK/GB' },
+  ];
+  const row = document.getElementById('kpiRow');
+  row.innerHTML = kpis.map(k=>`
+    <div class="kpi">
+      <span class="tag">${k.tag}</span>
+      <div class="val">${k.val}</div>
+      <div class="sub">${k.sub}</div>
+    </div>`).join('');
+}
+
+function buildTable(filtered){
+  let rows = [...filtered];
+  if(sortState.key){
+    rows.sort((a,b)=>{
+      let av=a[sortState.key], bv=b[sortState.key];
+      if(typeof av==='string') av=av.toLowerCase();
+      if(typeof bv==='string') bv=bv.toLowerCase();
+      if(av<bv) return -1*sortState.dir;
+      if(av>bv) return 1*sortState.dir;
+      return 0;
+    });
+  }
+  const body = document.getElementById('ledgerBody');
+  body.innerHTML = rows.map(r=>`
+    <tr>
+      <td class="id-cell">${r.id}</td>
+      <td>${r.year}</td>
+      <td>${r.month}</td>
+      <td>${r.province}</td>
+      <td>${r.district}</td>
+      <td>${r.animal}</td>
+      <td>${r.disease}</td>
+      <td class="cases-cell">${r.cases}</td>
+      <td><span class="stamp ${r.status}">${r.status}</span></td>
+      <td><span class="source-tag">${r.source}</span></td>
+    </tr>`).join('');
+  document.getElementById('resultCount').textContent = rows.length + ' of ' + DATA.length + ' entries shown';
+}
+
+function refresh(){
+  const filtered = getFiltered();
+  buildKPIs(filtered);
+  buildCharts(filtered);
+  buildTable(filtered);
+}
+
+['fYear','fProvince','fDisease','fAnimal','fStatus'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', refresh);
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  ['fYear','fProvince','fDisease','fAnimal','fStatus'].forEach(id=> document.getElementById(id).value='');
+  refresh();
+});
+
+document.querySelectorAll('#ledgerTable thead th').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.dataset.key;
+    if(sortState.key===key){ sortState.dir *= -1; } else { sortState.key=key; sortState.dir=1; }
+    buildTable(getFiltered());
+  });
+});
+
+refresh();
+</script>
+</body>
+</html>
